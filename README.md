@@ -14,6 +14,8 @@ control on Linux (Omarchy + Hyprland):
   dedicated to desktop, system, and browser control with concise TTS-friendly
   replies, keeping `plan`/`build` clean for coding.
 
+![Faraday](assets/faraday.png)
+
 ---
 
 ## Part 1: Faraday Voice (OpenCode TTS Plugin)
