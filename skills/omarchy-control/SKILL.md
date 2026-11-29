@@ -85,7 +85,7 @@ hyprctl clients -j | jq -c '.[] | {address, class, workspace: .workspace.id, tit
 | Power profile | `omarchy powerprofiles set [ac\|battery] <power-saver\|balanced\|performance>` |
 | Clipboard read / write | `wl-paste --no-newline` / `printf '%s' "<text>" \| wl-copy` |
 | Reminders & notifications | `omarchy reminder <mins> "<msg>"` / `omarchy notification send "<title>" "<body?>"` |
-| Media playback *(if `playerctl` installed)* | `playerctl play-pause\|next\|previous\|status\|metadata` |
+| Media playback & status | `omarchy-shell media <status\|playPause\|next\|previous>` / `omarchy audio source switch` |
 
 ### Focus Behavior When Launching Apps
 

@@ -132,22 +132,19 @@ omarchy notification send --transient "Faraday" "Task finished"
 omarchy notification dismiss "Headline"
 ```
 
-## Media Playback (`playerctl` — Optional)
+## Media Playback (Native `omarchy-shell media`)
 
-Control Spotify, YouTube, or any MPRIS-compatible media player. Requires `playerctl` (`sudo pacman -S playerctl`) if not yet installed:
+Built into Omarchy's shell IPC (controls Chromium, Spotify, and any MPRIS media player — no extra packages needed):
 
 ```bash
-# Check if playerctl is available
-command -v playerctl
+# Inspect current player & track metadata (JSON)
+omarchy-shell media status
 
 # Playback controls
-playerctl play-pause
-playerctl play
-playerctl pause
-playerctl next
-playerctl previous
+omarchy-shell media playPause
+omarchy-shell media next
+omarchy-shell media previous
 
-# Inspect what's playing
-playerctl status
-playerctl metadata --format '{{artist}} - {{title}} ({{status}})'
+# Switch active media source
+omarchy audio source switch [next|previous]
 ```

@@ -263,7 +263,8 @@ Omarchy 4.5+ / Hyprland 0.55+ (Lua) desktop safely via `hyprctl`, `omarchy`, and
 - **Clipboard, reminders & media:** Read/write the Wayland clipboard
   (`wl-paste` / `wl-copy`), set timed desktop reminders (`omarchy reminder`),
   send notifications (`omarchy notification send`), and control MPRIS media
-  playback (`playerctl`, optional via `sudo pacman -S playerctl`).
+  playback natively via `omarchy-shell media` (`status`, `playPause`, `next`,
+  `previous`).
 - **Browser automation (`playwright` MCP):** Drive a visible, sandboxed Chromium
   instance with a dedicated persistent agent profile for in-page browsing,
   searching, reading, and web app interaction.
