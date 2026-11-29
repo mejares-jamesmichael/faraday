@@ -11,8 +11,8 @@ control on Linux (Omarchy + Hyprland):
   controlling audio, Wi-Fi, Bluetooth, brightness, toggles, and power profiles,
   and safely driving a dedicated agent browser via Playwright MCP.
 - **Dedicated Faraday agent (`agents/faraday.md`):** Primary OpenCode agent
-  dedicated to desktop, system, and browser control (`edit` and `write` denied)
-  with concise TTS-friendly replies, keeping `plan`/`build` clean for coding.
+  dedicated to desktop, system, and browser control with concise TTS-friendly
+  replies, keeping `plan`/`build` clean for coding.
 
 ---
 
@@ -367,8 +367,8 @@ agent so you can keep `plan` and `build` strictly for coding while switching to
 `faraday` (via `Tab` or `opencode --agent faraday`) for desktop, system, media,
 and browser control:
 
-- Denies `edit` and `write` permissions so Faraday cannot accidentally modify
-  source code or configs.
+- Allows normal file `edit` and `write` when explicitly requested, while still
+  forbidding system config edits under `omarchy-control`.
 - Always routes through `omarchy-control`, enforces the `special:qconsole` and
   Playwright guardrails, and replies in short spoken-friendly sentences for
   Piper TTS.
