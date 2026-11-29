@@ -83,6 +83,9 @@ hyprctl clients -j | jq -c '.[] | {address, class, workspace: .workspace.id, tit
 | Bluetooth on / off / toggle | `omarchy bluetooth power <on\|off\|toggle\|is-on>` |
 | Night light / DND / stay-awake | `omarchy toggle nightlight` / `omarchy toggle notification silencing` / `omarchy toggle idle <stay-awake\|allow-idle\|status>` |
 | Power profile | `omarchy powerprofiles set [ac\|battery] <power-saver\|balanced\|performance>` |
+| Clipboard read / write | `wl-paste --no-newline` / `printf '%s' "<text>" \| wl-copy` |
+| Reminders & notifications | `omarchy reminder <mins> "<msg>"` / `omarchy notification send "<title>" "<body?>"` |
+| Media playback *(if `playerctl` installed)* | `playerctl play-pause\|next\|previous\|status\|metadata` |
 
 ### Focus Behavior When Launching Apps
 

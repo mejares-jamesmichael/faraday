@@ -97,6 +97,7 @@ All settings are environment variables read by the plugin:
 | `FARADAY_TTS_PIPER_MODEL` | `~/.local/share/piper-voices/en_US-amy-medium.onnx` | Voice model path |
 | `FARADAY_TTS_PLAYER_BIN` | `paplay` | Audio player |
 | `FARADAY_TTS_PLAYER_ARGS` | `--raw --format=s16le --rate=22050 --channels=1` | Player arguments |
+| `FARADAY_TTS_MUTED` | unset (`0`) | Set to `1` to start with voice muted |
 
 If you switch to a different Piper voice, update `FARADAY_TTS_PLAYER_ARGS` to match
 that model's sample rate and channel count (see the voice's `.onnx.json`).
@@ -113,6 +114,8 @@ const spoken = `Faraday: ${text}`;
 ## Commands
 
 - `/faraday-test` — speaks "Faraday voice test. If you hear this, speech playback works."
+- `/faraday-stop` — stops current speech playback immediately and clears the queue
+- `/faraday-mute` — toggles Faraday voice mute on or off (stops active speech when muting)
 - `/agent-voice-test` — **alias** for `/faraday-test`, kept for legacy support
 
 ## How it works
@@ -257,6 +260,10 @@ Omarchy 4.5+ / Hyprland 0.55+ (Lua) desktop safely via `hyprctl`, `omarchy`, and
 - **Quick toggles & power profiles:** Toggle night light, Do Not Disturb
   (notification silencing), stay-awake/idle mode, touchpad, bar visibility, and
   switch power profiles (`power-saver` / `balanced` / `performance`).
+- **Clipboard, reminders & media:** Read/write the Wayland clipboard
+  (`wl-paste` / `wl-copy`), set timed desktop reminders (`omarchy reminder`),
+  send notifications (`omarchy notification send`), and control MPRIS media
+  playback (`playerctl`, optional via `sudo pacman -S playerctl`).
 - **Browser automation (`playwright` MCP):** Drive a visible, sandboxed Chromium
   instance with a dedicated persistent agent profile for in-page browsing,
   searching, reading, and web app interaction.

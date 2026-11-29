@@ -107,3 +107,47 @@ omarchy powerprofiles set power-saver
 omarchy powerprofiles set balanced
 omarchy powerprofiles set performance
 ```
+
+## Clipboard (`wl-clipboard`)
+
+```bash
+# Read current clipboard text
+wl-paste --no-newline
+
+# Copy text to clipboard
+printf '%s' "text to copy" | wl-copy
+```
+
+## Reminders & Desktop Notifications
+
+```bash
+# Set a timed reminder (minutes + optional message)
+omarchy reminder 20 "Check the deploy"
+omarchy reminder show --json
+omarchy reminder clear
+
+# Send a desktop notification toast
+omarchy notification send "Headline" "Optional description"
+omarchy notification send --transient "Faraday" "Task finished"
+omarchy notification dismiss "Headline"
+```
+
+## Media Playback (`playerctl` — Optional)
+
+Control Spotify, YouTube, or any MPRIS-compatible media player. Requires `playerctl` (`sudo pacman -S playerctl`) if not yet installed:
+
+```bash
+# Check if playerctl is available
+command -v playerctl
+
+# Playback controls
+playerctl play-pause
+playerctl play
+playerctl pause
+playerctl next
+playerctl previous
+
+# Inspect what's playing
+playerctl status
+playerctl metadata --format '{{artist}} - {{title}} ({{status}})'
+```

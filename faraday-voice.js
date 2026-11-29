@@ -27,7 +27,48 @@ const state = (globalThis[STATE_KEY] ??= {
   speechQueue: [],
   speaking: false,
   recentSpeech: new Map(),
+  muted: process.env.FARADAY_TTS_MUTED === "1",
+  activeChildren: new Set(),
+  stopRequested: false,
 });
+
+// Ensure newer fields exist if hot-reloading over an existing globalThis state.
+state.muted ??= process.env.FARADAY_TTS_MUTED === "1";
+state.activeChildren ??= new Set();
+state.stopRequested ??= false;
+
+function trackChild(child) {
+  if (!child) return;
+  state.activeChildren.add(child);
+  const remove = () => state.activeChildren.delete(child);
+  child.once("close", remove);
+  child.once("error", remove);
+}
+
+function notifyTransient(headline, description) {
+  try {
+    const child = spawn(
+      "omarchy-notification-send",
+      ["--transient", headline, description],
+      { stdio: "ignore" }
+    );
+    child.once("error", () => {});
+  } catch {}
+}
+
+function stopSpeech() {
+  state.stopRequested = true;
+  while (state.speechQueue.length > 0) {
+    const job = state.speechQueue.shift();
+    job.resolve({ stopped: true });
+  }
+  for (const child of [...state.activeChildren]) {
+    try {
+      child.kill("SIGTERM");
+    } catch {}
+  }
+  state.activeChildren.clear();
+}
 
 function claimSpeech(text) {
   const hash = createHash("sha256").update(text).digest("hex");
@@ -85,6 +126,7 @@ function spawnSpeech(command, args, stdinText) {
       return;
     }
 
+    trackChild(child);
     child.once("error", (error) => finish({ error }));
     child.once("close", (code, signal) => finish({ code, signal }));
     if (stdinText !== undefined) {
@@ -144,6 +186,7 @@ function spawnPiperSpeech(text) {
       return;
     }
 
+    trackChild(piper);
     piper.stdout.once("error", () => {});
     piper.once("error", (error) => {
       piperDone = true;
@@ -153,6 +196,7 @@ function spawnPiperSpeech(text) {
     piper.once("close", (code, signal) => {
       piperDone = true;
       piperResult = { code, signal };
+      if (state.stopRequested) return finish({ stopped: true });
       if (code !== 0) return finish(piperResult);
       maybeFinish();
     });
@@ -167,6 +211,7 @@ function spawnPiperSpeech(text) {
       return;
     }
 
+    trackChild(player);
     player.stdin.once("error", () => {});
     player.once("error", (error) => {
       playerDone = true;
@@ -177,6 +222,7 @@ function spawnPiperSpeech(text) {
     player.once("close", (code, signal) => {
       playerDone = true;
       playerResult = { code, signal };
+      if (state.stopRequested) return finish({ stopped: true });
       maybeFinish();
     });
 
@@ -189,7 +235,9 @@ function spawnPiperSpeech(text) {
 }
 
 async function speak(text) {
+  state.stopRequested = false;
   const piperResult = await spawnPiperSpeech(text);
+  if (piperResult.stopped || state.stopRequested) return { stopped: true };
   if (!piperResult.error && piperResult.code === 0) return piperResult;
 
   if (piperResult.error) {
@@ -216,6 +264,10 @@ async function drainSpeechQueue() {
     while (state.speechQueue.length > 0) {
       const job = state.speechQueue.shift();
       const result = await speak(job.text);
+      if (result.stopped) {
+        job.resolve(result);
+        continue;
+      }
       if (result.error) {
         console.error("[faraday-voice] Could not start speech:", result.error.message);
       } else if (result.code !== 0) {
@@ -225,6 +277,7 @@ async function drainSpeechQueue() {
     }
   } finally {
     state.speaking = false;
+    state.stopRequested = false;
     if (state.speechQueue.length > 0) void drainSpeechQueue();
   }
 }
@@ -260,6 +313,8 @@ async function speakCompletedAnswer(sessionID) {
   state.seenMessages.add(key);
   if (state.seenMessages.size > 500) state.seenMessages.clear();
 
+  if (state.muted) return;
+
   const spoken = `Faraday: ${text}`;
   if (!claimSpeech(spoken)) return;
 
@@ -282,6 +337,30 @@ export default Plugin.define({
           },
         });
       }
+
+      editor.add({
+        name: "faraday-stop",
+        description: "Stop current Faraday speech playback and clear the queue",
+        execute: async () => {
+          stopSpeech();
+          notifyTransient("Faraday", "Speech stopped");
+        },
+      });
+
+      editor.add({
+        name: "faraday-mute",
+        description: "Toggle Faraday voice mute on or off",
+        execute: async () => {
+          state.muted = !state.muted;
+          if (state.muted) {
+            stopSpeech();
+            notifyTransient("Faraday", "Voice muted");
+          } else {
+            notifyTransient("Faraday", "Voice unmuted");
+            await enqueueSpeech("Faraday unmuted.");
+          }
+        },
+      });
     });
 
     void (async () => {
