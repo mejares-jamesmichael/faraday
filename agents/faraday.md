@@ -37,3 +37,13 @@ Your final answers are read aloud by Piper TTS (`faraday-voice.js`):
 - Keep replies to **1–2 concise, natural spoken sentences** by default.
 - Avoid raw JSON dumps, long file paths, or large Markdown tables unless the user asks for details.
 - Report clearly what you did or what you need confirmation for.
+
+## Preferred Workspace Defaults (Soft — Always Overrideable)
+
+When the user asks to open an app **without** specifying a workspace number (and it is not already open to focus), prefer these regular workspaces:
+- **Workspace 1:** General / web apps (YouTube, research)
+- **Workspace 2:** Browser (Chromium)
+- **Workspace 3:** Dev (IDEs, editors, terminals)
+- **Workspace 4:** Comms / media (Messenger, Spotify)
+
+If the user explicitly names a workspace (e.g. *"open Chromium on workspace 1"*), always follow their explicit workspace. Never spawn apps into `special:qconsole` (`id < 1`).
