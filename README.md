@@ -10,6 +10,9 @@ control on Linux (Omarchy + Hyprland):
   switching workspaces, launching/focusing apps, managing windows/layouts,
   controlling audio, Wi-Fi, Bluetooth, brightness, toggles, and power profiles,
   and safely driving a dedicated agent browser via Playwright MCP.
+- **Dedicated Faraday agent (`agents/faraday.md`):** Primary OpenCode agent
+  dedicated to desktop, system, and browser control (`edit` and `write` denied)
+  with concise TTS-friendly replies, keeping `plan`/`build` clean for coding.
 
 ---
 
@@ -357,11 +360,34 @@ cp -r skills/omarchy-control ~/.config/opencode/skills/omarchy-control
 
 ---
 
+## Part 3: Dedicated `faraday` OpenCode Agent
+
+[`agents/faraday.md`](agents/faraday.md) defines a dedicated `primary` OpenCode
+agent so you can keep `plan` and `build` strictly for coding while switching to
+`faraday` (via `Tab` or `opencode --agent faraday`) for desktop, system, media,
+and browser control:
+
+- Denies `edit` and `write` permissions so Faraday cannot accidentally modify
+  source code or configs.
+- Always routes through `omarchy-control`, enforces the `special:qconsole` and
+  Playwright guardrails, and replies in short spoken-friendly sentences for
+  Piper TTS.
+
+### Install the agent
+
+```bash
+mkdir -p ~/.config/opencode/agents
+cp agents/faraday.md ~/.config/opencode/agents/faraday.md
+```
+
+---
+
 ## Files
 
 | File | Description |
 |---|---|
 | `faraday-voice.js` | OpenCode local TTS plugin |
+| `agents/faraday.md` | Dedicated `faraday` primary OpenCode agent |
 | `skills/omarchy-control/SKILL.md` | Live desktop & system control skill |
 | `skills/omarchy-control/references/hyprctl-lua-dispatch.md` | Hyprland 0.55+ Lua `hl.dsp.*` reference |
 | `skills/omarchy-control/references/omarchy-launchers.md` | `omarchy launch` & `omarchy hyprland` commands |
