@@ -395,8 +395,10 @@ zero polling:
 
 - `faraday-voice.js` writes `~/.cache/faraday/state.json` and syncs mute state
   through `~/.cache/faraday/muted`.
-- `Panel.qml` watches `state.json` via Quickshell's `FileView` and displays an
-  icon-only status indicator in the top bar (**Idle**, **Speaking**, **Muted**).
+- `BarWidget.qml` watches `state.json` via Quickshell's `FileView` and displays
+  an icon-only status indicator in the top bar (**Idle**, **Speaking**, **Muted**)
+  with a non-focus-stealing `PopupCard` dropdown (so Superwhisper auto-paste
+  keeps working even while the dropdown is open).
 - **Left-click:** Opens a compact dropdown panel (**Stop speaking**,
   **Mute/Unmute voice**, **Toggle Quake console**, **Test voice**).
 - **Right-click:** Instant mute toggle. **Middle-click:** Instant stop.
