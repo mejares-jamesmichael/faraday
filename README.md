@@ -106,6 +106,7 @@ All settings are environment variables read by the plugin:
 | `FARADAY_TTS_PLAYER_BIN` | `paplay` | Audio player |
 | `FARADAY_TTS_PLAYER_ARGS` | `--raw --format=s16le --rate=22050 --channels=1` | Player arguments |
 | `FARADAY_TTS_MUTED` | unset (`0`) | Set to `1` to start with voice muted |
+| `FARADAY_TTS_MAX_SPOKEN_CHARS` | `380` | Long answers over this limit speak the first 1–2 sentences + *"Check the terminal for the full details."* (`0` disables) |
 
 If you switch to a different Piper voice, update `FARADAY_TTS_PLAYER_ARGS` to match
 that model's sample rate and channel count (see the voice's `.onnx.json`).
@@ -396,11 +397,10 @@ zero polling:
 - `faraday-voice.js` writes `~/.cache/faraday/state.json` and syncs mute state
   through `~/.cache/faraday/muted`.
 - `BarWidget.qml` watches `state.json` via Quickshell's `FileView` and displays
-  an icon-only status indicator in the top bar (**Idle**, **Speaking**, **Muted**)
-  with a non-focus-stealing `PopupCard` dropdown (so Superwhisper auto-paste
-  keeps working even while the dropdown is open).
-- **Left-click:** Opens a compact dropdown panel (**Stop speaking**,
-  **Mute/Unmute voice**, **Toggle Quake console**, **Test voice**).
+  an icon-only status indicator in the top bar (**Idle**, pulsing **Speaking**,
+  **Muted**) with a `PopupCard` dropdown.
+- **Left-click:** Opens a compact dropdown (**Stop speaking**, **Mute/Unmute
+  voice**, **Read clipboard**, **Quake console**, **Test voice**).
 - **Right-click:** Instant mute toggle. **Middle-click:** Instant stop.
 
 ### Install the widget & helper

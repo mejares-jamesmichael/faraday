@@ -31,6 +31,7 @@ BarWidget {
   readonly property var actions: [
     { id: "stop", icon: "󰓛", label: "Stop speaking", hint: speaking ? "Active" : "" },
     { id: "mute", icon: muted ? "󰕾" : "󰖁", label: muted ? "Unmute voice" : "Mute voice", hint: muted ? "On" : "Off" },
+    { id: "clipboard", icon: "󰅌", label: "Read clipboard", hint: "" },
     { id: "quake", icon: "󰆍", label: "Quake console", hint: "Super + ~" },
     { id: "test", icon: "󰐊", label: "Test voice", hint: "" }
   ]
@@ -54,6 +55,7 @@ BarWidget {
   function activateAction(actionId) {
     if (actionId === "stop") runCtl("stop", false)
     else if (actionId === "mute") runCtl("toggle-mute", false)
+    else if (actionId === "clipboard") runCtl("read-clipboard", true)
     else if (actionId === "quake") runCtl("quake", true)
     else if (actionId === "test") runCtl("test", false)
   }
@@ -88,6 +90,14 @@ BarWidget {
       else if (b === Qt.MiddleButton) root.runCtl("stop", false)
       else root.popupOpen = !root.popupOpen
     }
+  }
+
+  SequentialAnimation {
+    running: root.speaking && !Style.reduceMotion
+    loops: Animation.Infinite
+    onRunningChanged: if (!running) button.opacity = 1.0
+    NumberAnimation { target: button; property: "opacity"; to: 0.45; duration: Style.duration(550); easing.type: Easing.OutCubic }
+    NumberAnimation { target: button; property: "opacity"; to: 1.0; duration: Style.duration(550); easing.type: Easing.OutCubic }
   }
 
   PopupCard {

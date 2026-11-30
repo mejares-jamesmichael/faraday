@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Plugin } from "@opencode/plugin";
 
 const MAX_CHARS = 1600;
+const MAX_SPOKEN_CHARS = Number(process.env.FARADAY_TTS_MAX_SPOKEN_CHARS) || 380;
 const CACHE_DIR = join(homedir(), ".cache/faraday");
 const STATE_FILE = join(CACHE_DIR, "state.json");
 const MUTE_FILE = join(CACHE_DIR, "muted");
@@ -152,6 +153,28 @@ function cleanText(text) {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_CHARS);
+}
+
+function summarizeForSpeech(text) {
+  if (!MAX_SPOKEN_CHARS || MAX_SPOKEN_CHARS <= 0 || text.length <= MAX_SPOKEN_CHARS) {
+    return text;
+  }
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  let chosen = "";
+  for (const sentence of sentences.slice(0, 2)) {
+    const candidate = chosen ? `${chosen} ${sentence}` : sentence;
+    if (candidate.length <= MAX_SPOKEN_CHARS) {
+      chosen = candidate;
+    } else {
+      break;
+    }
+  }
+  if (!chosen) {
+    const cut = text.slice(0, MAX_SPOKEN_CHARS);
+    const lastSpace = cut.lastIndexOf(" ");
+    chosen = (lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\s]+$/, "") + ".";
+  }
+  return `${chosen} Check the terminal for the full details.`;
 }
 
 function spawnSpeech(command, args, stdinText) {
@@ -364,7 +387,7 @@ async function speakCompletedAnswer(sessionID) {
 
   if (isMuted()) return;
 
-  const spoken = `Faraday: ${text}`;
+  const spoken = `Faraday: ${summarizeForSpeech(text)}`;
   if (!claimSpeech(spoken)) return;
 
   await enqueueSpeech(spoken);
