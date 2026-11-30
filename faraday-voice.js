@@ -1,10 +1,14 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { Plugin } from "@opencode/plugin";
 
 const MAX_CHARS = 1600;
+const CACHE_DIR = join(homedir(), ".cache/faraday");
+const STATE_FILE = join(CACHE_DIR, "state.json");
+const MUTE_FILE = join(CACHE_DIR, "muted");
 const env = (name, legacy) => process.env[name] ?? process.env[legacy];
 const PIPER_BIN = env("FARADAY_TTS_PIPER_BIN", "AGENT_TTS_PIPER_BIN") || join(homedir(), ".local/bin/piper");
 const PIPER_MODEL = env("FARADAY_TTS_PIPER_MODEL", "AGENT_TTS_PIPER_MODEL") || join(homedir(), ".local/share/piper-voices/en_US-amy-medium.onnx");
@@ -27,20 +31,58 @@ const state = (globalThis[STATE_KEY] ??= {
   speechQueue: [],
   speaking: false,
   recentSpeech: new Map(),
-  muted: process.env.FARADAY_TTS_MUTED === "1",
+  muted: process.env.FARADAY_TTS_MUTED === "1" || existsSync(MUTE_FILE),
   activeChildren: new Set(),
   stopRequested: false,
 });
 
 // Ensure newer fields exist if hot-reloading over an existing globalThis state.
-state.muted ??= process.env.FARADAY_TTS_MUTED === "1";
+state.muted ??= process.env.FARADAY_TTS_MUTED === "1" || existsSync(MUTE_FILE);
 state.activeChildren ??= new Set();
 state.stopRequested ??= false;
+
+function isMuted() {
+  state.muted = existsSync(MUTE_FILE);
+  return state.muted;
+}
+
+function setMuted(muted) {
+  state.muted = Boolean(muted);
+  try {
+    mkdirSync(CACHE_DIR, { recursive: true });
+    if (state.muted) {
+      writeFileSync(MUTE_FILE, "1\n");
+    } else if (existsSync(MUTE_FILE)) {
+      unlinkSync(MUTE_FILE);
+    }
+  } catch {}
+  writeStateFile();
+}
+
+function writeStateFile() {
+  try {
+    mkdirSync(CACHE_DIR, { recursive: true });
+    const pids = [...state.activeChildren]
+      .map((child) => child?.pid)
+      .filter((pid) => Number.isInteger(pid) && pid > 0);
+    const payload = JSON.stringify({
+      speaking: state.speaking || pids.length > 0,
+      muted: existsSync(MUTE_FILE),
+      pids,
+      updatedAt: Date.now(),
+    });
+    writeFileSync(STATE_FILE, `${payload}\n`);
+  } catch {}
+}
 
 function trackChild(child) {
   if (!child) return;
   state.activeChildren.add(child);
-  const remove = () => state.activeChildren.delete(child);
+  writeStateFile();
+  const remove = () => {
+    state.activeChildren.delete(child);
+    writeStateFile();
+  };
   child.once("close", remove);
   child.once("error", remove);
 }
@@ -68,7 +110,12 @@ function stopSpeech() {
     } catch {}
   }
   state.activeChildren.clear();
+  writeStateFile();
 }
+
+// Initialize mute file if FARADAY_TTS_MUTED=1, then publish initial state.
+if (process.env.FARADAY_TTS_MUTED === "1") setMuted(true);
+else writeStateFile();
 
 function claimSpeech(text) {
   const hash = createHash("sha256").update(text).digest("hex");
@@ -259,6 +306,7 @@ function enqueueSpeech(text) {
 async function drainSpeechQueue() {
   if (state.speaking) return;
   state.speaking = true;
+  writeStateFile();
 
   try {
     while (state.speechQueue.length > 0) {
@@ -278,6 +326,7 @@ async function drainSpeechQueue() {
   } finally {
     state.speaking = false;
     state.stopRequested = false;
+    writeStateFile();
     if (state.speechQueue.length > 0) void drainSpeechQueue();
   }
 }
@@ -313,7 +362,7 @@ async function speakCompletedAnswer(sessionID) {
   state.seenMessages.add(key);
   if (state.seenMessages.size > 500) state.seenMessages.clear();
 
-  if (state.muted) return;
+  if (isMuted()) return;
 
   const spoken = `Faraday: ${text}`;
   if (!claimSpeech(spoken)) return;
@@ -351,8 +400,9 @@ export default Plugin.define({
         name: "faraday-mute",
         description: "Toggle Faraday voice mute on or off",
         execute: async () => {
-          state.muted = !state.muted;
-          if (state.muted) {
+          const nextMuted = !isMuted();
+          setMuted(nextMuted);
+          if (nextMuted) {
             stopSpeech();
             notifyTransient("Faraday", "Voice muted");
           } else {

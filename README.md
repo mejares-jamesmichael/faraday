@@ -13,6 +13,9 @@ control on Linux (Omarchy + Hyprland):
 - **Dedicated Faraday agent (`agents/faraday.md`):** Primary OpenCode agent
   dedicated to desktop, system, and browser control with concise TTS-friendly
   replies, keeping `plan`/`build` clean for coding.
+- **Top-bar QML widget (`omarchy-plugin/faraday.voice/` + `bin/faraday-ctl`):**
+  Pure-QML Omarchy 4.5 bar icon (Idle / Speaking / Muted) with a dropdown panel
+  for Stop, Mute, Quake console, and Test Voice — zero Python, zero daemon.
 
 ![Faraday](assets/faraday.png)
 
@@ -384,11 +387,42 @@ cp agents/faraday.md ~/.config/opencode/agents/faraday.md
 
 ---
 
+## Part 4: Minimal QML Top-Bar Widget (`faraday.voice`)
+
+A pure-QML Omarchy 4.5 bar widget (`omarchy-plugin/faraday.voice/`) paired with
+a tiny shell helper (`bin/faraday-ctl`) — zero Python, zero background daemon,
+zero polling:
+
+- `faraday-voice.js` writes `~/.cache/faraday/state.json` and syncs mute state
+  through `~/.cache/faraday/muted`.
+- `Panel.qml` watches `state.json` via Quickshell's `FileView` and displays an
+  icon-only status indicator in the top bar (**Idle**, **Speaking**, **Muted**).
+- **Left-click:** Opens a compact dropdown panel (**Stop speaking**,
+  **Mute/Unmute voice**, **Toggle Quake console**, **Test voice**).
+- **Right-click:** Instant mute toggle. **Middle-click:** Instant stop.
+
+### Install the widget & helper
+
+```bash
+mkdir -p ~/.local/bin ~/.config/omarchy/plugins
+cp bin/faraday-ctl ~/.local/bin/faraday-ctl
+chmod +x ~/.local/bin/faraday-ctl
+cp -r omarchy-plugin/faraday.voice ~/.config/omarchy/plugins/faraday.voice
+omarchy-shell shell rescanPlugins
+```
+
+Add `{ "id": "faraday.voice" }` to `bar.layout.left` (or any section) in
+`~/.config/omarchy/shell.json`.
+
+---
+
 ## Files
 
 | File | Description |
 |---|---|
 | `faraday-voice.js` | OpenCode local TTS plugin |
+| `bin/faraday-ctl` | CLI helper for stop, mute, Quake toggle, and voice test |
+| `omarchy-plugin/faraday.voice/` | Pure-QML Omarchy 4.5 top-bar icon & dropdown panel |
 | `agents/faraday.md` | Dedicated `faraday` primary OpenCode agent |
 | `skills/omarchy-control/SKILL.md` | Live desktop & system control skill |
 | `skills/omarchy-control/references/hyprctl-lua-dispatch.md` | Hyprland 0.55+ Lua `hl.dsp.*` reference |

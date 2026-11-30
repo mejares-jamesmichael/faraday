@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "faraday.voice",
+  "name": "Faraday",
+  "version": "1.0.0",
+  "author": "Faraday",
+  "description": "Minimal Faraday voice status icon and control dropdown for Omarchy",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Faraday",
+    "description": "Faraday voice status (Idle / Speaking / Muted) with Stop, Mute, Quake console, and Test controls",
+    "category": "Utility",
+    "allowMultiple": false
+  }
+}

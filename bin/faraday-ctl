@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/faraday"
+STATE_FILE="$CACHE_DIR/state.json"
+MUTE_FILE="$CACHE_DIR/muted"
+
+PIPER_BIN="${FARADAY_TTS_PIPER_BIN:-${AGENT_TTS_PIPER_BIN:-$HOME/.local/bin/piper}}"
+PIPER_MODEL="${FARADAY_TTS_PIPER_MODEL:-${AGENT_TTS_PIPER_MODEL:-$HOME/.local/share/piper-voices/en_US-amy-medium.onnx}}"
+PLAYER_BIN="${FARADAY_TTS_PLAYER_BIN:-${AGENT_TTS_PLAYER_BIN:-paplay}}"
+PLAYER_ARGS="${FARADAY_TTS_PLAYER_ARGS:-${AGENT_TTS_PLAYER_ARGS:---raw --format=s16le --rate=22050 --channels=1}}"
+
+mkdir -p "$CACHE_DIR"
+
+is_muted() {
+  [[ -f "$MUTE_FILE" ]]
+}
+
+write_state() {
+  local speaking="$1"
+  local pids_json="${2:-[]}"
+  local muted="false"
+  if is_muted; then muted="true"; fi
+  printf '{"speaking":%s,"muted":%s,"pids":%s,"updatedAt":%s}\n' \
+    "$speaking" "$muted" "$pids_json" "$(date +%s%3N)" > "$STATE_FILE"
+}
+
+notify() {
+  if command -v omarchy-notification-send >/dev/null 2>&1; then
+    omarchy-notification-send --transient "Faraday" "$1" >/dev/null 2>&1 || true
+  fi
+}
+
+stop_speech() {
+  if [[ -f "$STATE_FILE" ]] && command -v jq >/dev/null 2>&1; then
+    while IFS= read -r pid; do
+      if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid" 2>/dev/null || true
+      fi
+    done < <(jq -r '.pids[]? // empty' "$STATE_FILE" 2>/dev/null || true)
+  fi
+  write_state "false" "[]"
+}
+
+case "${1:-status}" in
+  status)
+    if [[ -f "$STATE_FILE" ]]; then
+      cat "$STATE_FILE"
+    else
+      write_state "false" "[]"
+      cat "$STATE_FILE"
+    fi
+    ;;
+  stop)
+    stop_speech
+    notify "Speech stopped"
+    ;;
+  mute)
+    printf '1\n' > "$MUTE_FILE"
+    stop_speech
+    notify "Voice muted"
+    ;;
+  unmute)
+    rm -f "$MUTE_FILE"
+    write_state "false" "[]"
+    notify "Voice unmuted"
+    ;;
+  toggle-mute)
+    if is_muted; then
+      rm -f "$MUTE_FILE"
+      write_state "false" "[]"
+      notify "Voice unmuted"
+    else
+      printf '1\n' > "$MUTE_FILE"
+      stop_speech
+      notify "Voice muted"
+    fi
+    ;;
+  quake)
+    hyprctl dispatch 'hl.dsp.workspace.toggle_special("qconsole")' >/dev/null 2>&1 || true
+    ;;
+  test)
+    stop_speech
+    phrase="Faraday voice test. If you hear this, speech playback works."
+    if [[ -x "$PIPER_BIN" && -f "$PIPER_MODEL" ]] && command -v "$PLAYER_BIN" >/dev/null 2>&1; then
+      # shellcheck disable=SC2086
+      printf '%s\n' "$phrase" | "$PIPER_BIN" -m "$PIPER_MODEL" --output-raw 2>/dev/null | "$PLAYER_BIN" $PLAYER_ARGS &
+      pid=$!
+      write_state "true" "[$pid]"
+      wait "$pid" 2>/dev/null || true
+      write_state "false" "[]"
+    elif command -v espeak-ng >/dev/null 2>&1; then
+      printf '%s\n' "$phrase" | espeak-ng --stdin &
+      pid=$!
+      write_state "true" "[$pid]"
+      wait "$pid" 2>/dev/null || true
+      write_state "false" "[]"
+    else
+      notify "No TTS engine available"
+      exit 1
+    fi
+    ;;
+  *)
+    echo "Usage: faraday-ctl <status|stop|mute|unmute|toggle-mute|quake|test>" >&2
+    exit 1
+    ;;
+esac
