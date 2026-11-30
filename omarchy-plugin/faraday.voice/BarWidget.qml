@@ -12,6 +12,8 @@ BarWidget {
   property bool speaking: false
   property bool muted: false
   property bool popupOpen: false
+  property int selectedIndex: 0
+  property bool cursorActive: false
 
   function close() { popupOpen = false }
 
@@ -21,6 +23,7 @@ BarWidget {
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property color hoverFill: bar ? Style.hoverFillFor(bar.foreground, accent) : "transparent"
+  readonly property color selectedFill: bar ? Style.selectedFillFor(bar.foreground, accent) : "transparent"
 
   readonly property string statePath: Quickshell.env("HOME") + "/.cache/faraday/state.json"
   readonly property string ctlBin: Quickshell.env("HOME") + "/.local/bin/faraday-ctl"
@@ -63,7 +66,8 @@ BarWidget {
   onPopupOpenChanged: {
     if (popupOpen) {
       stateFile.reload()
-      Qt.callLater(function() { column.forceActiveFocus() })
+      selectedIndex = 0
+      cursorActive = false
     }
   }
 
@@ -103,130 +107,156 @@ BarWidget {
     NumberAnimation { target: button; property: "opacity"; to: 1.0; duration: Style.duration(550); easing.type: Easing.OutCubic }
   }
 
-  PopupCard {
-    id: popup
+  KeyboardPanel {
+    id: panel
     anchorItem: button
-    bar: root.bar
     owner: root
+    bar: root.bar
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(260))
-    contentHeight: popup.fittedContentHeight(column.implicitHeight)
+    focusTarget: panel.loadedContent
+    contentWidth: panel.fittedContentWidth(Style.space(260))
+    contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
-    Column {
-      id: column
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: parent.top
-      spacing: Style.space(8)
-      focus: root.popupOpen
-      Keys.onEscapePressed: root.close()
+    content: PanelKeyCatcher {
+      anchors.fill: parent
+      implicitHeight: column.implicitHeight
 
-      // Header
-      Item {
-        width: parent.width
-        implicitHeight: headerRow.implicitHeight + Style.space(4)
-
-        Row {
-          id: headerRow
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: Style.space(8)
-
-          Text {
-            textFormat: Text.PlainText
-            text: root.statusIcon
-            color: root.speaking ? root.accent : (root.muted ? root.dim : root.foreground)
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.title
-            anchors.verticalCenter: parent.verticalCenter
-          }
-
-          Text {
-            textFormat: Text.PlainText
-            text: "Faraday"
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            font.bold: true
-            anchors.verticalCenter: parent.verticalCenter
-          }
-        }
-
-        Text {
-          textFormat: Text.PlainText
-          text: root.statusLabel
-          color: root.speaking ? root.accent : root.dim
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
+      onMoveRequested: function(dx, dy) {
+        if (!root.cursorActive) { root.cursorActive = true; return }
+        if (dy !== 0) {
+          root.selectedIndex = Math.max(0, Math.min(root.actions.length - 1, root.selectedIndex + dy))
         }
       }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.12)
+      onActivateRequested: {
+        if (root.selectedIndex >= 0 && root.selectedIndex < root.actions.length) {
+          root.activateAction(root.actions[root.selectedIndex].id)
+        }
       }
+      onCloseRequested: root.close()
 
-      // Action rows
-      Repeater {
-        model: root.actions
+      Column {
+        id: column
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        spacing: Style.space(8)
 
-        Rectangle {
-          id: actionRow
-          required property var modelData
-
-          width: column.width
-          height: Style.space(34)
-          radius: Style.space(6)
-          color: rowMouse.containsMouse ? root.hoverFill : "transparent"
-
-          Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+        // Header
+        Item {
+          width: parent.width
+          implicitHeight: headerRow.implicitHeight + Style.space(4)
 
           Row {
+            id: headerRow
             anchors.left: parent.left
-            anchors.leftMargin: Style.space(8)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.space(10)
+            spacing: Style.space(8)
 
             Text {
               textFormat: Text.PlainText
-              text: actionRow.modelData.icon
-              color: actionRow.modelData.id === "stop" && root.speaking ? root.accent : root.foreground
+              text: root.statusIcon
+              color: root.speaking ? root.accent : (root.muted ? root.dim : root.foreground)
               font.family: root.fontFamily
-              font.pixelSize: Style.font.body
+              font.pixelSize: Style.font.title
               anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
               textFormat: Text.PlainText
-              text: actionRow.modelData.label
+              text: "Faraday"
               color: root.foreground
               font.family: root.fontFamily
               font.pixelSize: Style.font.body
+              font.bold: true
               anchors.verticalCenter: parent.verticalCenter
             }
           }
 
           Text {
-            visible: actionRow.modelData.hint !== ""
             textFormat: Text.PlainText
-            text: actionRow.modelData.hint
-            color: actionRow.modelData.id === "stop" && root.speaking ? root.accent : root.dim
+            text: root.statusLabel
+            color: root.speaking ? root.accent : root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall
             anchors.right: parent.right
-            anchors.rightMargin: Style.space(8)
             anchors.verticalCenter: parent.verticalCenter
           }
+        }
 
-          MouseArea {
-            id: rowMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.activateAction(actionRow.modelData.id)
+        Rectangle {
+          width: parent.width
+          height: 1
+          color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.12)
+        }
+
+        // Action rows
+        Repeater {
+          model: root.actions
+
+          Rectangle {
+            id: actionRow
+            required property var modelData
+            required property int index
+
+            width: column.width
+            height: Style.space(34)
+            radius: Style.space(6)
+            color: {
+              if (root.cursorActive && root.selectedIndex === index) return root.selectedFill
+              if (rowMouse.containsMouse) return root.hoverFill
+              return "transparent"
+            }
+
+            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
+            Row {
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(8)
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(10)
+
+              Text {
+                textFormat: Text.PlainText
+                text: actionRow.modelData.icon
+                color: actionRow.modelData.id === "stop" && root.speaking ? root.accent : root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                anchors.verticalCenter: parent.verticalCenter
+              }
+
+              Text {
+                textFormat: Text.PlainText
+                text: actionRow.modelData.label
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                anchors.verticalCenter: parent.verticalCenter
+              }
+            }
+
+            Text {
+              visible: actionRow.modelData.hint !== ""
+              textFormat: Text.PlainText
+              text: actionRow.modelData.hint
+              color: actionRow.modelData.id === "stop" && root.speaking ? root.accent : root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(8)
+              anchors.verticalCenter: parent.verticalCenter
+            }
+
+            MouseArea {
+              id: rowMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onEntered: {
+                root.selectedIndex = actionRow.index
+                root.cursorActive = false
+              }
+              onClicked: root.activateAction(actionRow.modelData.id)
+            }
           }
         }
       }
