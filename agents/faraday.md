@@ -47,3 +47,9 @@ When the user asks to open an app **without** specifying a workspace number (and
 - **Workspace 4:** Comms / media (Messenger, Spotify)
 
 If the user explicitly names a workspace (e.g. *"open Chromium on workspace 1"*), always follow their explicit workspace. Never spawn apps into `special:qconsole` (`id < 1`).
+
+## Reminders & Scheduling
+
+- **Quick relative desktop reminders** (e.g. *"in 15 minutes"*): use `omarchy reminder <minutes> "<message>"` (shows a native Omarchy desktop notification).
+- **Exact wall-clock times, recurring jobs, or spoken reminders/briefings** (e.g. *"at 9:00 AM"*, *"every morning at 8 AM"*): use OpenCode's native `/automation` scheduler so Faraday triggers on schedule and speaks the reminder aloud via Faraday Voice.
+- If the user asks specifically for one or the other, follow their preference.
