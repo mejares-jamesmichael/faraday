@@ -381,10 +381,24 @@ and browser control:
 
 ### Install the agent
 
+OpenCode:
+
 ```bash
 mkdir -p ~/.config/opencode/agents
 cp agents/faraday.md ~/.config/opencode/agents/faraday.md
 ```
+
+Kilo Code CLI (also includes `faraday-voice-kilo.js` for Kilo's `event` bus):
+
+```bash
+mkdir -p ~/.config/kilo/agents ~/.config/kilo/plugins
+cp agents/faraday-kilo.md ~/.config/kilo/agents/faraday.md
+cp faraday-voice-kilo.js ~/.config/kilo/plugins/faraday-voice-kilo.js
+```
+
+Both `faraday-voice.js` (OpenCode) and `faraday-voice-kilo.js` (Kilo Code) share
+`~/.cache/faraday/state.json` and `~/.cache/faraday/muted`, so the top-bar
+widget and `faraday-ctl` work with both harnesses automatically.
 
 ---
 
@@ -422,10 +436,12 @@ Add `{ "id": "faraday.voice" }` to `bar.layout.left` (or any section) in
 
 | File | Description |
 |---|---|
-| `faraday-voice.js` | OpenCode local TTS plugin |
-| `bin/faraday-ctl` | CLI helper for stop, mute, Quake toggle, and voice test |
+| `faraday-voice.js` | OpenCode v2 local TTS plugin |
+| `faraday-voice-kilo.js` | Kilo Code CLI local TTS plugin (`event` bus adapter) |
+| `bin/faraday-ctl` | CLI helper for stop, mute, read-clipboard, Quake toggle, and voice test |
 | `omarchy-plugin/faraday.voice/` | Pure-QML Omarchy 4.5 top-bar icon & dropdown panel |
 | `agents/faraday.md` | Dedicated `faraday` primary OpenCode agent |
+| `agents/faraday-kilo.md` | Dedicated `faraday` primary Kilo Code agent |
 | `skills/omarchy-control/SKILL.md` | Live desktop & system control skill |
 | `skills/omarchy-control/references/hyprctl-lua-dispatch.md` | Hyprland 0.55+ Lua `hl.dsp.*` reference |
 | `skills/omarchy-control/references/omarchy-launchers.md` | `omarchy launch` & `omarchy hyprland` commands |
