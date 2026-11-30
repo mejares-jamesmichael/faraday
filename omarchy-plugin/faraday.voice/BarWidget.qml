@@ -31,7 +31,7 @@ BarWidget {
   readonly property var actions: [
     { id: "stop", icon: "󰓛", label: "Stop speaking", hint: speaking ? "Active" : "" },
     { id: "mute", icon: muted ? "󰕾" : "󰖁", label: muted ? "Unmute voice" : "Mute voice", hint: muted ? "On" : "Off" },
-    { id: "quake", icon: "󰆍", label: "Toggle Quake console", hint: "Super+~" },
+    { id: "quake", icon: "󰆍", label: "Quake console", hint: "Super + ~" },
     { id: "test", icon: "󰐊", label: "Test voice", hint: "" }
   ]
 
