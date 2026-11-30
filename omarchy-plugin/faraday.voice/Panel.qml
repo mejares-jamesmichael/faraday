@@ -82,7 +82,9 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: root.statusIcon
-    iconColor: root.speaking ? root.accent : (root.muted ? root.dim : root.barForeground)
+    foreground: root.muted ? root.dim : root.barForeground
+    active: root.speaking
+    activeColor: root.accent
     slotSize: Style.bar.iconSlot
     tooltipText: "Faraday: " + root.statusLabel
     onPressed: function(b) {
@@ -163,7 +165,7 @@ Panel {
             text: root.statusLabel
             color: root.speaking ? root.accent : root.dim
             font.family: root.fontFamily
-            font.pixelSize: Style.font.small
+            font.pixelSize: Style.font.bodySmall
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
           }
@@ -186,7 +188,7 @@ Panel {
 
             width: column.width
             height: Style.space(34)
-            radius: Style.radius.sm
+            radius: Style.space(6)
             color: {
               if (root.cursorActive && root.selectedIndex === index) return root.selectedFill
               if (rowMouse.containsMouse) return root.hoverFill
@@ -226,7 +228,7 @@ Panel {
               text: actionRow.modelData.hint
               color: actionRow.modelData.id === "stop" && root.speaking ? root.accent : root.dim
               font.family: root.fontFamily
-              font.pixelSize: Style.font.small
+              font.pixelSize: Style.font.bodySmall
               anchors.right: parent.right
               anchors.rightMargin: Style.space(8)
               anchors.verticalCenter: parent.verticalCenter
