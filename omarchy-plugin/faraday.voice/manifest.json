@@ -3,7 +3,7 @@
   "id": "faraday.voice",
   "name": "Faraday",
   "version": "1.0.0",
-  "author": "Faraday",
+  "author": "kaelvxdev",
   "description": "Minimal Faraday voice status icon and control dropdown for Omarchy",
   "kinds": [
     "bar-widget"
