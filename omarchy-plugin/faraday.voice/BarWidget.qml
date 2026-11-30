@@ -25,7 +25,7 @@ BarWidget {
   readonly property string statePath: Quickshell.env("HOME") + "/.cache/faraday/state.json"
   readonly property string ctlBin: Quickshell.env("HOME") + "/.local/bin/faraday-ctl"
 
-  readonly property string statusIcon: muted ? "󰖁" : (speaking ? "󰕾" : "󰚩")
+  readonly property string statusIcon: muted ? "󰖁" : (speaking ? "󰕾" : "\uf336")
   readonly property string statusLabel: muted ? "Muted" : (speaking ? "Speaking" : "Idle")
 
   readonly property var actions: [
