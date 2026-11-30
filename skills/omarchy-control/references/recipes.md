@@ -31,15 +31,23 @@ omarchy launch or focus chromium "omarchy launch browser"
 
 ## 3b. Launching an app when running inside the Quake console (`SUPER + ~`)
 
-Never run bare `omarchy launch ...` while `special:qconsole` (`id < 1`, e.g. `-98`) is active, or the app will open inside the agent's special workspace. Always pick a normal workspace (`id >= 1`) first:
+Chromium, Electron, and Omarchy web apps reuse an existing browser process and ignore Hyprland's PID-based `exec_cmd` workspace rule — so if `special:qconsole` is still open when you launch, the app spawns **inside** `special:qconsole` first.
+
+**Always check and dismiss `special:qconsole` BEFORE launching:**
 
 ```bash
-# Find the focused monitor's normal active workspace (ignores special workspaces)
-TARGET_WS=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .activeWorkspace.id')
-# Or pick the lowest empty regular workspace (1..9) if the user asks for an available workspace:
-# hyprctl workspaces -j | jq -c '[.[] | select(.id >= 1) | .id] | sort'
+# 1. Check if Quake console is open on the focused monitor
+SPECIAL=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .specialWorkspace.name')
+if [[ "$SPECIAL" == "special:qconsole" ]]; then
+  hyprctl dispatch 'hl.dsp.workspace.toggle_special("qconsole")'
+fi
 
-hyprctl dispatch "hl.dsp.exec_cmd(\"omarchy launch spotify\", { workspace = \"$TARGET_WS\" })"
+# 2. Pick target regular workspace (explicit N, or focused monitor's active regular workspace)
+TARGET_WS=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .activeWorkspace.id')
+
+# 3. Focus target workspace, then launch cleanly onto it
+hyprctl dispatch "hl.dsp.focus({ workspace = $TARGET_WS })"
+hyprctl dispatch "hl.dsp.exec_cmd(\"omarchy launch webapp https://www.youtube.com\", { workspace = \"$TARGET_WS\" })"
 ```
 
 ## 4. "Open Spotify on workspace 3 without switching away"
