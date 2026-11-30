@@ -61,7 +61,10 @@ BarWidget {
   }
 
   onPopupOpenChanged: {
-    if (popupOpen) stateFile.reload()
+    if (popupOpen) {
+      stateFile.reload()
+      Qt.callLater(function() { column.forceActiveFocus() })
+    }
   }
 
   implicitWidth: button.implicitWidth
@@ -115,6 +118,8 @@ BarWidget {
       anchors.right: parent.right
       anchors.top: parent.top
       spacing: Style.space(8)
+      focus: root.popupOpen
+      Keys.onEscapePressed: root.close()
 
       // Header
       Item {
